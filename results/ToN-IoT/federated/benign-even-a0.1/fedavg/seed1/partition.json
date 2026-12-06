@@ -1,0 +1,176 @@
+[
+  {
+    "client": 0,
+    "flows": 47215,
+    "train": 37806,
+    "val": 9409,
+    "attack_share": 0.1708,
+    "attack_types": 5,
+    "types": {
+      "Benign": 39150,
+      "injection": 4812,
+      "ddos": 3079,
+      "mitm": 136,
+      "Backdoor": 34,
+      "password": 4
+    }
+  },
+  {
+    "client": 1,
+    "flows": 53480,
+    "train": 42939,
+    "val": 10541,
+    "attack_share": 0.268,
+    "attack_types": 8,
+    "types": {
+      "Benign": 39150,
+      "injection": 11053,
+      "xss": 3184,
+      "ddos": 36,
+      "dos": 27,
+      "mitm": 15,
+      "ransomware": 6,
+      "Backdoor": 6,
+      "scanning": 3
+    }
+  },
+  {
+    "client": 2,
+    "flows": 88030,
+    "train": 70373,
+    "val": 17657,
+    "attack_share": 0.5553,
+    "attack_types": 5,
+    "types": {
+      "Benign": 39150,
+      "scanning": 23282,
+      "xss": 17200,
+      "injection": 8393,
+      "ddos": 4,
+      "ransomware": 1
+    }
+  },
+  {
+    "client": 3,
+    "flows": 101893,
+    "train": 81492,
+    "val": 20401,
+    "attack_share": 0.6158,
+    "attack_types": 5,
+    "types": {
+      "xss": 52070,
+      "Benign": 39150,
+      "ddos": 8310,
+      "Backdoor": 1943,
+      "injection": 416,
+      "ransomware": 4
+    }
+  },
+  {
+    "client": 4,
+    "flows": 39594,
+    "train": 31807,
+    "val": 7787,
+    "attack_share": 0.0112,
+    "attack_types": 6,
+    "types": {
+      "Benign": 39150,
+      "password": 378,
+      "Backdoor": 34,
+      "injection": 21,
+      "mitm": 8,
+      "xss": 2,
+      "scanning": 1
+    }
+  },
+  {
+    "client": 5,
+    "flows": 54251,
+    "train": 43446,
+    "val": 10805,
+    "attack_share": 0.2784,
+    "attack_types": 7,
+    "types": {
+      "Benign": 39150,
+      "Backdoor": 12165,
+      "ransomware": 1199,
+      "injection": 1024,
+      "password": 298,
+      "scanning": 292,
+      "dos": 117,
+      "xss": 6
+    }
+  },
+  {
+    "client": 6,
+    "flows": 142530,
+    "train": 113885,
+    "val": 28645,
+    "attack_share": 0.7253,
+    "attack_types": 7,
+    "types": {
+      "dos": 89855,
+      "Benign": 39150,
+      "ddos": 5438,
+      "mitm": 3646,
+      "xss": 1781,
+      "password": 1482,
+      "ransomware": 1081,
+      "Backdoor": 97
+    }
+  },
+  {
+    "client": 7,
+    "flows": 175864,
+    "train": 140565,
+    "val": 35299,
+    "attack_share": 0.7774,
+    "attack_types": 7,
+    "types": {
+      "password": 71918,
+      "injection": 64280,
+      "Benign": 39150,
+      "xss": 381,
+      "ransomware": 122,
+      "scanning": 11,
+      "ddos": 1,
+      "mitm": 1
+    }
+  },
+  {
+    "client": 8,
+    "flows": 64976,
+    "train": 52005,
+    "val": 12971,
+    "attack_share": 0.3975,
+    "attack_types": 5,
+    "types": {
+      "Benign": 39150,
+      "xss": 15375,
+      "password": 6369,
+      "scanning": 3215,
+      "mitm": 613,
+      "Backdoor": 254
+    }
+  },
+  {
+    "client": 9,
+    "flows": 132168,
+    "train": 105683,
+    "val": 26485,
+    "attack_share": 0.7038,
+    "attack_types": 9,
+    "types": {
+      "ddos": 73132,
+      "Benign": 39150,
+      "password": 9551,
+      "scanning": 6890,
+      "Backdoor": 3439,
+      "ransomware": 2,
+      "dos": 1,
+      "injection": 1,
+      "xss": 1,
+      "mitm": 1
+    }
+  }
+]

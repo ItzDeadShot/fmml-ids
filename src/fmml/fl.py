@@ -60,7 +60,10 @@ class FLClient(NumPyClient):
         batch_size = config.MODELS[self.dataset]["batch_size"]
         mu = float(cfg.get("proximal_mu", 0.0))
         extra = {}
-        if "control" in cfg:                              # SCAFFOLD: the server's control variate
+        if cfg.get("plain_sgd"):                          # FedAvg with SCAFFOLD's local SGD, no correction
+            _scaffold(model).fit_plain(self.X_tr, self.y_tr, int(cfg["local_epochs"]), batch_size, fit_seed,
+                                       float(cfg["local_lr"]))
+        elif "control" in cfg:                            # SCAFFOLD: the server's control variate
             control = _scaffold(model).fit(self.X_tr, self.y_tr, np.frombuffer(cfg["control"], dtype="float32"),
                                            self.state_dir / f"control_{self.cid}.npy", int(cfg["local_epochs"]),
                                            batch_size, fit_seed, float(cfg["local_lr"]))
@@ -187,6 +190,22 @@ class _ScaffoldTrainer:
     def flat_weights(self) -> np.ndarray:
         return np.concatenate([v.numpy().ravel() for v in self.model.trainable_variables]).astype("float64")
 
+    def fit_plain(self, X, y, epochs, batch_size, seed, lr):
+        """The same local SGD steps (same batches, rate and compiled step) with the correction set to zero:
+        FedAvg with local SGD, the matched baseline that separates SCAFFOLD's correction from the change
+        of local optimiser (Adam in FedAvg and FedProx)."""
+        import tensorflow as tf
+        y = y.astype("float32")
+        for corr in self.correction:
+            corr.assign(tf.zeros_like(corr))
+        self.sgd.learning_rate.assign(lr)
+        rng = np.random.default_rng(seed)
+        for _ in range(epochs):
+            order = rng.permutation(len(y))
+            for start in range(0, len(y), batch_size):
+                batch = order[start:start + batch_size]
+                self.step(tf.constant(X[batch]), tf.constant(y[batch]))
+
     def fit(self, X, y, control, state_file: Path, epochs, batch_size, seed, lr) -> np.ndarray:
         """Train with the correction at learning rate lr; returns the client's new control variate
         (flat float32)."""
@@ -287,7 +306,8 @@ def run_federation(dataset: str, client_dir: Path, n_clients: int, strategy: str
     """Run the simulation; returns {"weights": {round: ndarrays}, "val_loss": {...}, "val_accuracy": {...},
     "val_mcc": {...}, "updates": [...], "failures": [...], "round_end": {round: time}, "start": time,
     "model_bytes": size of one copy of the weights, "control_bytes": size of one SCAFFOLD control variate
-    (0 for the other strategies)}. local_lr: SCAFFOLD's local SGD learning rate."""
+    (0 for the other strategies)}. local_lr: the local SGD learning rate of SCAFFOLD and of fedavg-sgd
+    (FedAvg with SCAFFOLD's local SGD steps and no correction)."""
     import tensorflow as tf
     from .models import build_model
 
@@ -309,7 +329,8 @@ def run_federation(dataset: str, client_dir: Path, n_clients: int, strategy: str
     kwargs = dict(fraction_fit=1.0, fraction_evaluate=1.0, min_fit_clients=n_clients, min_evaluate_clients=n_clients,
                   min_available_clients=n_clients, initial_parameters=ndarrays_to_parameters(initial),
                   on_fit_config_fn=lambda r: {"round": r, "local_epochs": local_epochs,
-                                              **({"local_lr": local_lr} if strategy == "scaffold" else {})},
+                                              **({"local_lr": local_lr} if strategy in ("scaffold", "fedavg-sgd") else {}),
+                                              **({"plain_sgd": 1} if strategy == "fedavg-sgd" else {})},
                   evaluate_metrics_aggregation_fn=pooled_validation)
 
     def server_fn(context: Context):

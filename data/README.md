@@ -6,13 +6,17 @@ The data files are not tracked in git. They are built from the four public raw d
 data/
 ├── raw/            the published NetFlow v3 CSVs (download, see below)
 ├── processed/      selected flows per dataset, written by scripts/build_dataset.py
-├── split-data/     time-ordered 72/18/10 train/val/test splits (main study), build_dataset.py
-└── split-random/   random 72/18/10 splits of the same flows, scripts/make_random_split.py
+├── split-data/     class-conditional chronological 72/18/10 train/val/test splits (main study),
+│                   build_dataset.py; *_start.npy: flow start times, scripts/add_split_times.py
+├── split-random/   random 72/18/10 splits of the same flows, scripts/make_random_split.py
+└── split-global/   one global forward-in-time 72/18/10 cut, scripts/make_global_split.py
 ```
 
 ```bash
 python scripts/build_dataset.py       # raw -> processed + split-data
 python scripts/make_random_split.py   # processed -> split-random
+python scripts/make_global_split.py   # processed -> split-global
+python scripts/add_split_times.py     # start times for the time-block partition
 ```
 
 ## Source datasets

@@ -1,0 +1,8 @@
+{
+  "threshold": 0.5,
+  "val_mcc_at_threshold": 0.9990233270346636,
+  "val_mcc_at_0.5": 0.9990233270346636,
+  "test_MCC_mean": 0.9987923612191913,
+  "test_MCC_worst": 0.9986959976925089,
+  "test_FPR_mean": 0.0002094484524086572
+}

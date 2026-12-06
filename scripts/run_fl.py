@@ -37,7 +37,7 @@ import pandas as pd
 
 import fmml.architectures  # noqa: F401  (registers custom layers for saved models)
 from fmml import config, tracking
-from fmml.data import SCALERS, load_scaler, load_xy, prepare_clients, shares_scaler
+from fmml.data import SCALERS, load_scaler, load_xy, partition_tag, prepare_clients, shares_scaler
 from fmml.fl import run_federation
 from fmml.metrics import binary_metrics
 
@@ -58,8 +58,9 @@ def run(dataset, args):
     import tensorflow as tf
     from fmml.models import build_model
 
-    tag = "iid" if args.partition == "iid" else f"dirichlet-a{args.alpha:g}"
-    strategy = {"fedprox": f"fedprox-mu{args.mu:g}", "scaffold": f"scaffold-lr{args.lr:g}"}.get(args.strategy, args.strategy)
+    tag = partition_tag(args.partition, args.alpha)
+    strategy = {"fedprox": f"fedprox-mu{args.mu:g}", "scaffold": f"scaffold-lr{args.lr:g}",
+                "fedavg-sgd": f"fedavg-sgd-lr{args.lr:g}"}.get(args.strategy, args.strategy)
     if args.refit:                                   # retrain with the main study's chosen number of rounds
         assert config.EXPERIMENT == "refit", "run --refit with FMML_EXPERIMENT=refit"
         reference = json.loads((config.MAIN_RESULTS_DIR / dataset / args.scaler / tag / strategy
@@ -143,7 +144,7 @@ def _run(dataset, args, tag, strategy, client_dir, out):
                "refit": args.refit, "host": socket.gethostname(),
                "clients": args.clients, "rounds": args.rounds, "local_epochs": args.local_epochs,
                "proximal_mu": args.mu if args.strategy == "fedprox" else None,
-               "local_lr": args.lr if args.strategy == "scaffold" else None, "best_round": best_round,
+               "local_lr": args.lr if args.strategy in ("scaffold", "fedavg-sgd") else None, "best_round": best_round,
                "val_mcc_best": float(val[best_round]), "val_loss_best": float(record["val_loss"][best_round]),
                **{f"test_{m}_mean": float(test[m].mean()) for m in ["Accuracy", "Precision", "Recall", "F1", "FPR", "BalancedAccuracy", "MCC"]},
                "test_F1_worst": float(test.F1.min()), "test_MCC_worst": float(test.MCC.min()),
@@ -167,11 +168,14 @@ def main():
     parser.add_argument("--scaler", choices=SCALERS, default="local",
                         help="each client's own QuantileTransformer, or one merged from the clients' quantiles "
                              "(references: pooled, zscore-local, zscore-federated; see fmml.data.prepare_clients)")
-    parser.add_argument("--partition", choices=["iid", "dirichlet"], default="dirichlet")
+    parser.add_argument("--partition", choices=["iid", "dirichlet", "benign-even", "time-blocks"], default="dirichlet",
+                        help="dirichlet: attack types and benign skewed by Dir(alpha) (main study); benign-even: only the "
+                             "attack types skewed, benign spread evenly; time-blocks: equal class mix, one time window per client")
     parser.add_argument("--alpha", type=float, default=0.5)
-    parser.add_argument("--strategy", choices=["fedavg", "fedprox", "scaffold"], default="fedavg")
+    parser.add_argument("--strategy", choices=["fedavg", "fedprox", "scaffold", "fedavg-sgd"], default="fedavg",
+                        help="fedavg-sgd: FedAvg with SCAFFOLD's local SGD (rate --lr) and no correction")
     parser.add_argument("--mu", type=float, default=0.01, help="FedProx proximal coefficient")
-    parser.add_argument("--lr", type=float, default=0.1, help="SCAFFOLD local SGD learning rate")
+    parser.add_argument("--lr", type=float, default=0.1, help="local SGD learning rate (scaffold, fedavg-sgd)")
     parser.add_argument("--clients", type=int, default=10)
     parser.add_argument("--rounds", type=int, default=20)
     parser.add_argument("--local-epochs", type=int, default=1)

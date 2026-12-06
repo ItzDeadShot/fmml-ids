@@ -1,0 +1,199 @@
+[
+  {
+    "client": 0,
+    "flows": 143297,
+    "train": 115673,
+    "val": 27624,
+    "attack_share": 0.0254,
+    "attack_types": 8,
+    "types": {
+      "Benign": 139661,
+      "Reconnaissance": 2154,
+      "Fuzzers": 1054,
+      "Exploits": 209,
+      "Generic": 78,
+      "Backdoor": 48,
+      "DoS": 36,
+      "Shellcode": 29,
+      "Analysis": 28
+    }
+  },
+  {
+    "client": 1,
+    "flows": 32929,
+    "train": 25644,
+    "val": 7285,
+    "attack_share": 0.3163,
+    "attack_types": 9,
+    "types": {
+      "Benign": 22513,
+      "Exploits": 5510,
+      "Generic": 1593,
+      "Backdoor": 1265,
+      "Reconnaissance": 1203,
+      "Analysis": 446,
+      "DoS": 334,
+      "Fuzzers": 55,
+      "Shellcode": 8,
+      "Worms": 2
+    }
+  },
+  {
+    "client": 2,
+    "flows": 79111,
+    "train": 63166,
+    "val": 15945,
+    "attack_share": 0.0909,
+    "attack_types": 9,
+    "types": {
+      "Benign": 71916,
+      "Exploits": 6711,
+      "Reconnaissance": 217,
+      "Shellcode": 94,
+      "Fuzzers": 65,
+      "Backdoor": 36,
+      "Generic": 30,
+      "Worms": 22,
+      "DoS": 14,
+      "Analysis": 6
+    }
+  },
+  {
+    "client": 3,
+    "flows": 58101,
+    "train": 45213,
+    "val": 12888,
+    "attack_share": 0.2321,
+    "attack_types": 8,
+    "types": {
+      "Benign": 44616,
+      "Exploits": 11457,
+      "Generic": 875,
+      "Fuzzers": 708,
+      "Reconnaissance": 337,
+      "Analysis": 82,
+      "DoS": 13,
+      "Worms": 12,
+      "Backdoor": 1
+    }
+  },
+  {
+    "client": 4,
+    "flows": 296260,
+    "train": 238964,
+    "val": 57296,
+    "attack_share": 0.03,
+    "attack_types": 9,
+    "types": {
+      "Benign": 287383,
+      "Exploits": 3359,
+      "Reconnaissance": 3293,
+      "Backdoor": 1098,
+      "Fuzzers": 563,
+      "Shellcode": 339,
+      "Generic": 103,
+      "DoS": 74,
+      "Worms": 47,
+      "Analysis": 1
+    }
+  },
+  {
+    "client": 5,
+    "flows": 13919,
+    "train": 9952,
+    "val": 3967,
+    "attack_share": 0.9972,
+    "attack_types": 9,
+    "types": {
+      "Fuzzers": 7733,
+      "Exploits": 5240,
+      "Shellcode": 239,
+      "DoS": 202,
+      "Reconnaissance": 166,
+      "Analysis": 148,
+      "Generic": 140,
+      "Benign": 39,
+      "Worms": 10,
+      "Backdoor": 2
+    }
+  },
+  {
+    "client": 6,
+    "flows": 48155,
+    "train": 38697,
+    "val": 9458,
+    "attack_share": 0.1116,
+    "attack_types": 9,
+    "types": {
+      "Benign": 42783,
+      "Fuzzers": 2988,
+      "Shellcode": 718,
+      "DoS": 679,
+      "Exploits": 545,
+      "Reconnaissance": 203,
+      "Analysis": 149,
+      "Backdoor": 66,
+      "Worms": 23,
+      "Generic": 1
+    }
+  },
+  {
+    "client": 7,
+    "flows": 44660,
+    "train": 35548,
+    "val": 9112,
+    "attack_share": 0.119,
+    "attack_types": 9,
+    "types": {
+      "Benign": 39344,
+      "Generic": 2690,
+      "Reconnaissance": 852,
+      "DoS": 657,
+      "Fuzzers": 649,
+      "Exploits": 362,
+      "Backdoor": 47,
+      "Analysis": 29,
+      "Shellcode": 27,
+      "Worms": 3
+    }
+  },
+  {
+    "client": 8,
+    "flows": 144685,
+    "train": 116792,
+    "val": 27893,
+    "attack_share": 0.0168,
+    "attack_types": 8,
+    "types": {
+      "Benign": 142251,
+      "Reconnaissance": 1199,
+      "Exploits": 907,
+      "Analysis": 205,
+      "Backdoor": 85,
+      "Generic": 21,
+      "DoS": 13,
+      "Shellcode": 3,
+      "Fuzzers": 1
+    }
+  },
+  {
+    "client": 9,
+    "flows": 38883,
+    "train": 30351,
+    "val": 8532,
+    "attack_share": 0.3254,
+    "attack_types": 9,
+    "types": {
+      "Benign": 26229,
+      "Fuzzers": 8961,
+      "DoS": 2620,
+      "Generic": 812,
+      "Reconnaissance": 178,
+      "Shellcode": 50,
+      "Exploits": 29,
+      "Worms": 2,
+      "Backdoor": 1,
+      "Analysis": 1
+    }
+  }
+]

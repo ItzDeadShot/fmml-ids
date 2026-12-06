@@ -70,6 +70,67 @@ def dirichlet_partition(groups, n_clients: int, alpha: float, seed: int, min_siz
     raise RuntimeError("could not draw a Dirichlet partition with the minimum client size")
 
 
+def benign_even_partition(groups, n_clients: int, alpha: float, seed: int, min_size: int = config.MIN_CLIENT_SIZE):
+    """Label (attack-type) skew with benign traffic everywhere: the benign flows are divided evenly at
+    random among the clients, each attack type's flows in shares drawn from Dir(alpha) as in
+    dirichlet_partition. No client is attack-only; clients still differ in which attacks they see."""
+    rng = np.random.default_rng(seed)
+    benign = rng.permutation(np.flatnonzero(groups == "Benign"))
+    attacks = [c for c in np.unique(groups) if c != "Benign"]
+    for _ in range(1000):
+        parts = [chunk.tolist() for chunk in np.array_split(benign, n_clients)]
+        for c in attacks:
+            idx = rng.permutation(np.flatnonzero(groups == c))
+            shares = rng.dirichlet(np.full(n_clients, alpha))
+            cuts = (np.cumsum(shares)[:-1] * len(idx)).astype(int)
+            for k, chunk in enumerate(np.split(idx, cuts)):
+                parts[k].extend(chunk.tolist())
+        if min(len(p) for p in parts) >= min_size:
+            return [np.sort(np.array(p)) for p in parts]
+    raise RuntimeError("could not draw a partition with the minimum client size")
+
+
+def time_block_partition(groups, times, is_val, n_clients: int):
+    """Feature (covariate) skew with matched labels: within each class, and separately within the training
+    and the validation flows, the flows are ordered by start time and cut into n_clients consecutive blocks;
+    client k gets the k-th block of every class. Every client holds the same share of every class (to within
+    one flow), but from a different time window, so the clients' feature distributions differ through the
+    traffic's drift over time while their label mixes do not. Deterministic (no seed)."""
+    parts = [[] for _ in range(n_clients)]
+    for c in np.unique(groups):
+        for v in (False, True):
+            idx = np.flatnonzero((groups == c) & (is_val == v))
+            idx = idx[np.lexsort((idx, times[idx]))]
+            for k, chunk in enumerate(np.array_split(idx, n_clients)):
+                parts[k].extend(chunk.tolist())
+    return [np.sort(np.array(p)) for p in parts]
+
+
+def load_pool_times(dataset: str):
+    """Start times (ms) of the pool's flows, in load_pool's order (scripts/add_split_times.py)."""
+    stem = config.DATASETS[dataset]
+    return np.concatenate([np.load(config.SPLIT_DIR / f"{stem}_{s}_start.npy") for s in ("train", "val")])
+
+
+def partition_pool(partition: str, attack, is_val, dataset: str, alpha: float, n_clients: int, seed: int):
+    """The clients' flows (indices into the pool) for a partition scheme: iid, dirichlet (attack-type and
+    benign skew, the main study), benign-even (attack-type skew, benign evenly spread) or time-blocks."""
+    if partition == "iid":
+        return iid_partition(attack, n_clients, seed)
+    if partition == "dirichlet":
+        return dirichlet_partition(attack, n_clients, alpha, seed)
+    if partition == "benign-even":
+        return benign_even_partition(attack, n_clients, alpha, seed)
+    if partition == "time-blocks":
+        return time_block_partition(attack, load_pool_times(dataset), is_val, n_clients)
+    raise ValueError(partition)
+
+
+def partition_tag(partition: str, alpha: float) -> str:
+    """Folder name of a partition scheme in results/ and runs/."""
+    return {"iid": "iid", "time-blocks": "time-blocks"}.get(partition, f"{partition}-a{alpha:g}")
+
+
 def merge_quantile_scalers(scalers, weights, seed: int) -> QuantileTransformer:
     """One QuantileTransformer for all clients, built from the clients' own fitted ones.
 
@@ -131,8 +192,7 @@ def prepare_clients(dataset: str, partition: str, alpha: float, n_clients: int, 
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     X, y, attack, is_val = load_pool(dataset)
-    parts = (iid_partition(attack, n_clients, seed) if partition == "iid"
-             else dirichlet_partition(attack, n_clients, alpha, seed))
+    parts = partition_pool(partition, attack, is_val, dataset, alpha, n_clients, seed)
     splits = []
     for k, idx in enumerate(parts):
         tr, va = idx[~is_val[idx]], idx[is_val[idx]]

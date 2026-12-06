@@ -14,6 +14,18 @@ Parts of the main plan run only on request (not in main:all):
                  all clients' flows), zscore-local, zscore-federated
   main:scaffold  SCAFFOLD (local SGD) x 4 partitions x seeds, local and federated quantile scaler,
                  after choosing the local learning rate per dataset and scaler (as FedProx's mu)
+  main:skew      UNSW-NB15 and ToN-IoT, FedAvg, local vs federated quantile scaler x seeds, under two other
+                 kinds of heterogeneity: benign-even (benign spread evenly, attack types Dir(0.5) and
+                 Dir(0.1): label skew without attack-only clients) and time-blocks (equal class mix, one time
+                 window per client: feature skew with matched labels)
+  main:sgd       FedAvg with SCAFFOLD's local SGD at SCAFFOLD's chosen rate and no correction, local scaler
+                 x 3 non-IID partitions x seeds: the matched baseline for SCAFFOLD (FedAvg itself uses Adam)
+Robustness plans:
+  global         strict forward-in-time split (data/split-global), UNSW-NB15 only (the one dataset where a
+                 global time cut keeps every attack type in training and test), FedAvg, local vs federated
+                 quantile scaler x 4 partitions x seeds
+  mlp, cnn1d     the architecture search's best MLP / 1-D CNN instead of the FT-Transformer, UNSW-NB15 and
+                 ToN-IoT, FedAvg, IID and Dirichlet(0.1), local vs federated quantile and z-score scaler x seeds
 
 Each phase finishes before the next starts (mu must be chosen before the runs that use it); within
 a phase up to --parallel jobs run at once, each simulation in its own Ray instance. Jobs whose
@@ -32,12 +44,17 @@ ROOT = Path(__file__).resolve().parents[1]
 PY = str(ROOT / ".venv" / "bin" / "python")
 DATASETS = ["UNSW-NB15", "BoT-IoT", "ToN-IoT", "CIC-2018"]
 PARTITIONS = {"iid": ["--partition", "iid"], "a1": ["--partition", "dirichlet", "--alpha", "1.0"],
-              "a0.5": ["--partition", "dirichlet", "--alpha", "0.5"], "a0.1": ["--partition", "dirichlet", "--alpha", "0.1"]}
-TAG = {"iid": "iid", "a1": "dirichlet-a1", "a0.5": "dirichlet-a0.5", "a0.1": "dirichlet-a0.1"}
+              "a0.5": ["--partition", "dirichlet", "--alpha", "0.5"], "a0.1": ["--partition", "dirichlet", "--alpha", "0.1"],
+              "be0.5": ["--partition", "benign-even", "--alpha", "0.5"], "be0.1": ["--partition", "benign-even", "--alpha", "0.1"],
+              "time": ["--partition", "time-blocks"]}
+TAG = {"iid": "iid", "a1": "dirichlet-a1", "a0.5": "dirichlet-a0.5", "a0.1": "dirichlet-a0.1",
+       "be0.5": "benign-even-a0.5", "be0.1": "benign-even-a0.1", "time": "time-blocks"}
+MAIN_PARTITIONS = ["iid", "a1", "a0.5", "a0.1"]
 MUS = [0.001, 0.01, 0.1]
 LRS = [0.01, 0.03, 0.1, 0.3]                           # SCAFFOLD local SGD learning rates
-RESULTS = {"main": ROOT / "results", "random": ROOT / "results" / "random", "refit": ROOT / "results" / "refit"}
-EXPERIMENT = {"main": "", "random": "random", "refit": "refit"}
+EXPERIMENT = {"main": "", "random": "random", "refit": "refit", "global": "global", "mlp": "mlp", "cnn1d": "cnn1d"}
+RESULTS = {plan: ROOT / "results" / exp if exp else ROOT / "results" for plan, exp in EXPERIMENT.items()}
+SKEW_DATASETS = ["UNSW-NB15", "ToN-IoT"]
 
 
 # Memory weight of a job's simulation (measured peaks with FT-Transformer, 15.5 GB RAM): CIC ~7.5 GB,
@@ -79,8 +96,11 @@ def fl_job(plan, dataset, scaler, part, strategy, seed, mu=None, refit=False, lr
     the value chosen for (plan, dataset, scaler), read when the job starts."""
     res = RESULTS[plan]
 
-    def chosen_lr():
-        return json.loads((res / dataset / scaler / "scaffold_lr.json").read_text())["local_lr"]
+    def chosen_lr():                                           # fedavg-sgd: the main study's SCAFFOLD rate
+        f = res / dataset / scaler / "scaffold_lr.json"
+        if not f.exists():
+            f = RESULTS["main"] / dataset / scaler / "scaffold_lr.json"
+        return json.loads(f.read_text())["local_lr"]
 
     def chosen_mu():
         f = res / dataset / scaler / "fedprox_mu.json"
@@ -93,15 +113,16 @@ def fl_job(plan, dataset, scaler, part, strategy, seed, mu=None, refit=False, lr
              "--skip-existing", "--gpus-per-client", str(GPUS_PER_CLIENT)]
         if strategy == "fedprox":
             a += ["--strategy", "fedprox", "--mu", f"{mu if mu is not None else chosen_mu():g}"]
-        elif strategy == "scaffold":
-            a += ["--strategy", "scaffold", "--lr", f"{lr if lr is not None else chosen_lr():g}"]
+        elif strategy in ("scaffold", "fedavg-sgd"):
+            a += ["--strategy", strategy, "--lr", f"{lr if lr is not None else chosen_lr():g}"]
         else:
             a += ["--strategy", strategy]
         return a + (["--refit"] if refit else [])
 
     def run_dir():
         s = {"fedprox": lambda: f"fedprox-mu{mu if mu is not None else chosen_mu():g}",
-             "scaffold": lambda: f"scaffold-lr{lr if lr is not None else chosen_lr():g}"}.get(strategy, lambda: strategy)()
+             "scaffold": lambda: f"scaffold-lr{lr if lr is not None else chosen_lr():g}",
+             "fedavg-sgd": lambda: f"fedavg-sgd-lr{lr if lr is not None else chosen_lr():g}"}.get(strategy, lambda: strategy)()
         return res / dataset / scaler / TAG[part] / s / f"seed{seed}"
 
     name = f"{dataset}.{scaler}.{part}.{strategy}{'' if mu is None else f'-mu{mu:g}'}{'' if lr is None else f'-lr{lr:g}'}.seed{seed}"
@@ -162,22 +183,37 @@ def plan_phases(plan, seeds, part="all"):
     """The plan as a list of phases (lists of jobs). part: "all", or "fed" / "local" for only the
     federated-scaler or only the local-scaler runs (so the most important block can finish first)."""
     if plan == "main" and part == "scalers":
-        grid = [fl_job(plan, d, sc, p, "fedavg", s) for s in seeds for d in DATASETS for p in PARTITIONS
+        grid = [fl_job(plan, d, sc, p, "fedavg", s) for s in seeds for d in DATASETS for p in MAIN_PARTITIONS
                 for sc in ("pooled", "zscore-federated", "zscore-local")]
         return [grid, *[[j] for j in post_jobs(plan)]]
     if plan == "main" and part == "scaffold":
-        grid = [fl_job(plan, d, sc, p, "scaffold", s) for s in seeds for d in DATASETS for p in PARTITIONS
+        grid = [fl_job(plan, d, sc, p, "scaffold", s) for s in seeds for d in DATASETS for p in MAIN_PARTITIONS
                 for sc in ("local", "federated")]
         return [lr_phase(plan), [choose_lr_job(plan, "local"), choose_lr_job(plan, "federated")], grid,
                 *[[j] for j in post_jobs(plan)]]
+    if plan == "main" and part == "skew":
+        grid = [fl_job(plan, d, sc, p, "fedavg", s) for s in seeds for d in SKEW_DATASETS
+                for p in ("be0.5", "be0.1", "time") for sc in ("local", "federated")]
+        return [grid, *[[j] for j in post_jobs(plan)]]
+    if plan == "main" and part == "sgd":
+        grid = [fl_job(plan, d, "local", p, "fedavg-sgd", s) for s in seeds for d in DATASETS for p in ("a1", "a0.5", "a0.1")]
+        return [grid, *[[j] for j in post_jobs(plan)]]
+    if plan == "global":
+        grid = [fl_job(plan, "UNSW-NB15", sc, p, "fedavg", s) for s in seeds for p in MAIN_PARTITIONS
+                for sc in ("local", "federated")]
+        return [grid, *[[j] for j in post_jobs(plan)]]
+    if plan in ("mlp", "cnn1d"):
+        grid = [fl_job(plan, d, sc, p, "fedavg", s) for s in seeds for d in SKEW_DATASETS for p in ("iid", "a0.1")
+                for sc in ("local", "federated", "zscore-local", "zscore-federated")]
+        return [grid, *[[j] for j in post_jobs(plan)]]
     if part in ("fed", "local"):
         scaler = "federated" if part == "fed" else "local"
         mu = [] if (plan == "random" and part == "local") else [mu_phase(plan, scaler), [choose_job(plan, scaler)]]
         if plan == "main":
-            grid = [fl_job(plan, d, scaler, p, st, s) for s in seeds for d in DATASETS for p in PARTITIONS
+            grid = [fl_job(plan, d, scaler, p, st, s) for s in seeds for d in DATASETS for p in MAIN_PARTITIONS
                     for st in ("fedavg", "fedprox")]
         elif plan == "random" and part == "fed":
-            grid = [fl_job(plan, d, scaler, p, st, s) for s in seeds for d in DATASETS for p in PARTITIONS
+            grid = [fl_job(plan, d, scaler, p, st, s) for s in seeds for d in DATASETS for p in MAIN_PARTITIONS
                     for st in ("fedavg", "fedprox")]
         elif plan == "random":
             grid = [fl_job(plan, d, scaler, p, "fedavg", s) for s in seeds for d in DATASETS for p in ("iid", "a0.5", "a0.1")]
@@ -190,14 +226,14 @@ def plan_phases(plan, seeds, part="all"):
     if plan == "main":
         return [central_jobs(plan, seeds), mu_phase(plan, "federated") + mu_phase(plan, "local"),
                 [choose_job(plan, "federated"), choose_job(plan, "local")],
-                grid(["federated", "local"], ["fedavg", "fedprox"], list(PARTITIONS)), *[[j] for j in post_jobs(plan)]]
+                grid(["federated", "local"], ["fedavg", "fedprox"], MAIN_PARTITIONS), *[[j] for j in post_jobs(plan)]]
     if plan == "random":
         return [central_jobs(plan, seeds), mu_phase(plan, "federated"), [choose_job(plan, "federated")],
-                grid(["federated"], ["fedavg", "fedprox"], list(PARTITIONS)) + grid(["local"], ["fedavg"], ["iid", "a0.5", "a0.1"]),
+                grid(["federated"], ["fedavg", "fedprox"], MAIN_PARTITIONS) + grid(["local"], ["fedavg"], ["iid", "a0.5", "a0.1"]),
                 *[[j] for j in post_jobs(plan)]]
     if plan == "refit":
         return [central_jobs(plan, seeds, refit=True),
-                grid(["federated"], ["fedavg", "fedprox"], list(PARTITIONS), refit=True), *[[j] for j in post_jobs(plan)]]
+                grid(["federated"], ["fedavg", "fedprox"], MAIN_PARTITIONS, refit=True), *[[j] for j in post_jobs(plan)]]
     raise ValueError(plan)
 
 
@@ -277,6 +313,9 @@ def main():
                         help="run the evaluation steps on the GPU (they run alone in their phase); for hosts with a slow CPU")
     parser.add_argument("--max-weight", type=int, default=MAX_WEIGHT,
                         help="memory budget for jobs running together, in WEIGHT units (2 for ~16 GB RAM)")
+    parser.add_argument("--no-post", action="store_true",
+                        help="skip the evaluation steps (eval_types, calibrate, summarize), e.g. on a host that holds "
+                             "only part of a plan's results; run them where the results are gathered")
     parser.add_argument("--dry-run", action="store_true", help="list the jobs still to run")
     args = parser.parse_args()
     GPUS_PER_CLIENT, POST_GPU, MAX_WEIGHT = args.gpus_per_client, args.post_gpu, args.max_weight
@@ -284,7 +323,11 @@ def main():
     failed = []
     for spec in args.plans:
         plan, _, part = spec.partition(":")
-        for i, phase in enumerate(plan_phases(plan, args.seeds, part or "all")):
+        phases = plan_phases(plan, args.seeds, part or "all")
+        if args.no_post:
+            post = {j.name for j in post_jobs(plan)}
+            phases = [ph for ph in phases if not all(j.name in post for j in ph)]
+        for i, phase in enumerate(phases):
             if args.dry_run:
                 todo = [j.name for j in phase if not j.is_done()]
                 print(f"{spec} phase {i}: {len(todo)}/{len(phase)} to run" + (f", e.g. {todo[:3]}" if todo else ""))

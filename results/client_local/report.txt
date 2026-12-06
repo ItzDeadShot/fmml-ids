@@ -1,0 +1,66 @@
+Client-local evaluation: each client's own test traffic (FedAvg, threshold 0.5).
+
+== local vs federated
+iid             worst MCC 0.82 -> 0.83 (better in 7/20); mean MCC 0.83 -> 0.84; worst recall 0.93 -> 0.93; max FPR 0.059 -> 0.056
+dirichlet-a1    worst MCC 0.50 -> 0.57 (better in 17/20); mean MCC 0.78 -> 0.81; worst recall 0.82 -> 0.87; max FPR 0.114 -> 0.069
+dirichlet-a0.5  worst MCC 0.21 -> 0.50 (better in 17/20); mean MCC 0.70 -> 0.80; worst recall 0.65 -> 0.83; max FPR 0.221 -> 0.166
+dirichlet-a0.1  worst MCC 0.19 -> 0.35 (better in 16/20); mean MCC 0.59 -> 0.71; worst recall 0.40 -> 0.70; max FPR 0.352 -> 0.201
+  a0.1 BoT-IoT    worst MCC 0.34 -> 0.40
+  a0.1 CIC-2018   worst MCC 0.11 -> 0.17
+  a0.1 ToN-IoT    worst MCC 0.06 -> 0.13
+  a0.1 UNSW-NB15  worst MCC 0.26 -> 0.71
+  -- robust: clients with >= 30 benign and >= 30 attack test flows
+  iid             clients/run 10.0  worst MCC 0.82 -> 0.83 (better in 7/20); worst recall 0.93 -> 0.93
+      BoT-IoT    worst MCC 0.66 -> 0.69; worst recall 0.93 -> 0.94
+      CIC-2018   worst MCC 0.86 -> 0.86; worst recall 0.86 -> 0.86
+      ToN-IoT    worst MCC 0.75 -> 0.76; worst recall 0.92 -> 0.91
+      UNSW-NB15  worst MCC 1.00 -> 1.00; worst recall 1.00 -> 1.00
+  dirichlet-a1    clients/run  9.3  worst MCC 0.61 -> 0.66 (better in 17/20); worst recall 0.83 -> 0.87
+      BoT-IoT    worst MCC 0.62 -> 0.62; worst recall 0.95 -> 0.96
+      CIC-2018   worst MCC 0.48 -> 0.50; worst recall 0.63 -> 0.64
+      ToN-IoT    worst MCC 0.44 -> 0.52; worst recall 0.85 -> 0.86
+      UNSW-NB15  worst MCC 0.89 -> 0.99; worst recall 0.90 -> 1.00
+  dirichlet-a0.5  clients/run  8.6  worst MCC 0.41 -> 0.67 (better in 18/20); worst recall 0.69 -> 0.84
+      BoT-IoT    worst MCC 0.63 -> 0.86; worst recall 0.97 -> 0.99
+      CIC-2018   worst MCC 0.41 -> 0.44; worst recall 0.52 -> 0.54
+      ToN-IoT    worst MCC 0.23 -> 0.38; worst recall 0.75 -> 0.84
+      UNSW-NB15  worst MCC 0.37 -> 0.99; worst recall 0.54 -> 1.00
+  dirichlet-a0.1  clients/run  4.8  worst MCC 0.34 -> 0.57 (better in 18/20); worst recall 0.67 -> 0.89
+      BoT-IoT    worst MCC 0.55 -> 0.73; worst recall 0.95 -> 0.97
+      CIC-2018   worst MCC 0.31 -> 0.36; worst recall 0.50 -> 0.67
+      ToN-IoT    worst MCC 0.17 -> 0.31; worst recall 0.75 -> 0.92
+      UNSW-NB15  worst MCC 0.33 -> 0.87; worst recall 0.48 -> 0.98
+  -- attack-only clients (80 client-runs): mean recall 0.73 -> 0.89
+
+== zscore-local vs zscore-federated
+iid             worst MCC 0.82 -> 0.84 (better in 8/20); mean MCC 0.85 -> 0.85; worst recall 0.92 -> 0.93; max FPR 0.080 -> 0.076
+dirichlet-a1    worst MCC 0.44 -> 0.61 (better in 19/20); mean MCC 0.77 -> 0.82; worst recall 0.73 -> 0.87; max FPR 0.144 -> 0.101
+dirichlet-a0.5  worst MCC 0.26 -> 0.55 (better in 18/20); mean MCC 0.70 -> 0.81; worst recall 0.65 -> 0.82; max FPR 0.227 -> 0.141
+dirichlet-a0.1  worst MCC 0.23 -> 0.37 (better in 17/20); mean MCC 0.62 -> 0.73; worst recall 0.42 -> 0.71; max FPR 0.302 -> 0.157
+  a0.1 BoT-IoT    worst MCC 0.43 -> 0.54
+  a0.1 CIC-2018   worst MCC 0.15 -> 0.17
+  a0.1 ToN-IoT    worst MCC 0.07 -> 0.06
+  a0.1 UNSW-NB15  worst MCC 0.28 -> 0.73
+  -- robust: clients with >= 30 benign and >= 30 attack test flows
+  iid             clients/run 10.0  worst MCC 0.82 -> 0.84 (better in 8/20); worst recall 0.92 -> 0.93
+      BoT-IoT    worst MCC 0.80 -> 0.82; worst recall 0.96 -> 0.98
+      CIC-2018   worst MCC 0.86 -> 0.86; worst recall 0.85 -> 0.85
+      ToN-IoT    worst MCC 0.63 -> 0.70; worst recall 0.85 -> 0.91
+      UNSW-NB15  worst MCC 1.00 -> 1.00; worst recall 1.00 -> 1.00
+  dirichlet-a1    clients/run  9.3  worst MCC 0.56 -> 0.70 (better in 19/20); worst recall 0.74 -> 0.87
+      BoT-IoT    worst MCC 0.77 -> 0.86; worst recall 0.99 -> 0.99
+      CIC-2018   worst MCC 0.48 -> 0.49; worst recall 0.62 -> 0.63
+      ToN-IoT    worst MCC 0.22 -> 0.45; worst recall 0.62 -> 0.86
+      UNSW-NB15  worst MCC 0.78 -> 0.99; worst recall 0.74 -> 1.00
+  dirichlet-a0.5  clients/run  8.6  worst MCC 0.45 -> 0.67 (better in 18/20); worst recall 0.70 -> 0.84
+      BoT-IoT    worst MCC 0.76 -> 0.87; worst recall 0.98 -> 0.99
+      CIC-2018   worst MCC 0.36 -> 0.42; worst recall 0.51 -> 0.52
+      ToN-IoT    worst MCC 0.20 -> 0.40; worst recall 0.66 -> 0.84
+      UNSW-NB15  worst MCC 0.48 -> 0.99; worst recall 0.65 -> 1.00
+  dirichlet-a0.1  clients/run  4.8  worst MCC 0.38 -> 0.60 (better in 18/20); worst recall 0.69 -> 0.88
+      BoT-IoT    worst MCC 0.66 -> 0.81; worst recall 0.98 -> 0.99
+      CIC-2018   worst MCC 0.35 -> 0.40; worst recall 0.70 -> 0.67
+      ToN-IoT    worst MCC 0.16 -> 0.23; worst recall 0.66 -> 0.86
+      UNSW-NB15  worst MCC 0.34 -> 0.96; worst recall 0.43 -> 0.99
+  -- attack-only clients (80 client-runs): mean recall 0.75 -> 0.89
+

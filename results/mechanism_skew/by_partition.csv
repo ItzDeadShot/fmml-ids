@@ -1,0 +1,7 @@
+dataset,partition,MCC_mean,MCC_worst,ROC_AUC_worst,MCC_federated_run,MCC_via_pooled,ROC_AUC_via_pooled,MCC_via_federated,ROC_AUC_via_federated
+ToN-IoT,benign-even-a0.1,0.6596,0.4175,0.8108,0.791,0.7606,0.9354,0.7594,0.9351
+ToN-IoT,benign-even-a0.5,0.7191,0.6516,0.9063,0.7744,0.7259,0.9543,0.7264,0.9532
+ToN-IoT,time-blocks,0.6511,0.482,0.8122,0.7644,0.6951,0.9127,0.6926,0.913
+UNSW-NB15,benign-even-a0.1,0.9981,0.9948,0.9999,0.9987,0.9985,1.0,0.9985,1.0
+UNSW-NB15,benign-even-a0.5,0.9988,0.9987,1.0,0.9988,0.9987,1.0,0.9988,1.0
+UNSW-NB15,time-blocks,0.9985,0.9985,1.0,0.9985,0.9985,1.0,0.9985,1.0

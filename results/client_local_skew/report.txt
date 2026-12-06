@@ -1,0 +1,17 @@
+Client-local evaluation: each client's own test traffic (FedAvg, threshold 0.5).
+
+== local vs federated
+benign-even-a0.5 worst MCC 0.79 -> 0.79 (better in 6/10); mean MCC 0.86 -> 0.88; worst recall 0.90 -> 0.84; max FPR 0.120 -> 0.057
+benign-even-a0.1 worst MCC 0.64 -> 0.68 (better in 7/10); mean MCC 0.82 -> 0.86; worst recall 0.80 -> 0.76; max FPR 0.121 -> 0.041
+time-blocks     worst MCC 0.74 -> 0.88 (better in 5/10); mean MCC 0.82 -> 0.88; worst recall 0.92 -> 0.98; max FPR 0.234 -> 0.119
+  -- robust: clients with >= 30 benign and >= 30 attack test flows
+  benign-even-a0.5 clients/run 10.0  worst MCC 0.79 -> 0.79 (better in 6/10); worst recall 0.90 -> 0.84
+      ToN-IoT    worst MCC 0.58 -> 0.59; worst recall 0.80 -> 0.68
+      UNSW-NB15  worst MCC 0.99 -> 0.99; worst recall 1.00 -> 1.00
+  benign-even-a0.1 clients/run  9.7  worst MCC 0.65 -> 0.69 (better in 6/10); worst recall 0.80 -> 0.76
+      ToN-IoT    worst MCC 0.32 -> 0.39; worst recall 0.61 -> 0.52
+      UNSW-NB15  worst MCC 0.98 -> 0.98; worst recall 0.99 -> 1.00
+  time-blocks     clients/run 10.0  worst MCC 0.74 -> 0.88 (better in 5/10); worst recall 0.92 -> 0.98
+      ToN-IoT    worst MCC 0.47 -> 0.76; worst recall 0.85 -> 0.96
+      UNSW-NB15  worst MCC 1.00 -> 1.00; worst recall 1.00 -> 1.00
+

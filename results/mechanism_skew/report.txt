@@ -1,0 +1,34 @@
+Within a run (same model and test flows; only the client's scaler differs), mean over seeds:
+                  rho_shift_MCC  rho_tv_MCC  worst_is_most_shifted  worst_in_top2_shifted  MCC_spread
+partition                                                                                            
+benign-even-a0.1         -0.494      -0.243                    0.4                    0.7       0.189
+benign-even-a0.5         -0.146       0.199                    0.3                    0.6       0.069
+time-blocks              -0.159       0.009                    0.4                    0.4       0.127
+
+Non-IID runs: 30; Spearman(shift_mean, MCC) mean -0.278, negative in 23; worst client = most shifted in 11 (chance 3), among the 2 most shifted in 17 (chance 6)
+
+Pooled over the clients of non-IID runs, Spearman with damage / MCC / ROC-AUC:
+  shift_mean       0.531 -0.608 -0.629
+  shift_max        0.616 -0.767 -0.779
+  composition_tv   0.139 -0.213 -0.251
+  attack_share     0.441 -0.655 -0.649
+  train_flows      0.004  0.025  0.035
+
+Rank shift (shift_mean) by dataset and partition, mean over clients and seeds:
+dataset           ToN-IoT  UNSW-NB15
+partition                           
+benign-even-a0.1    0.037      0.019
+benign-even-a0.5    0.023      0.013
+time-blocks         0.031      0.017
+
+The local-scaler global model through a common encoding (mean over seeds):
+                            MCC_worst  MCC_mean  MCC_via_pooled  MCC_via_federated  MCC_federated_run  ROC_AUC_worst  ROC_AUC_via_pooled
+dataset   partition                                                                                                                     
+ToN-IoT   benign-even-a0.1      0.417     0.660           0.761              0.759              0.791          0.811               0.935
+          benign-even-a0.5      0.652     0.719           0.726              0.726              0.774          0.906               0.954
+          time-blocks           0.482     0.651           0.695              0.693              0.764          0.812               0.913
+UNSW-NB15 benign-even-a0.1      0.995     0.998           0.999              0.999              0.999          1.000               1.000
+          benign-even-a0.5      0.999     0.999           0.999              0.999              0.999          1.000               1.000
+          time-blocks           0.999     0.999           0.999              0.999              0.999          1.000               1.000
+
+Non-IID runs: via pooled > worst client in 24/30 (mean gain 0.106, median 0.022); via pooled > client mean in 21/30; federated-scaler run minus via pooled: mean 0.025, median 0.000
