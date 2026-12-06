@@ -7,6 +7,7 @@ name = "fmml"
 version = "0.1.0"
 description = "Federated learning of NetFlow v3 intrusion detectors under non-IID client data"
 requires-python = ">=3.10"
+license = {text = "MIT"}
 
 [tool.setuptools.packages.find]
 where = ["src"]

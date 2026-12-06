@@ -131,3 +131,8 @@ The files under `results/` remain the record.
   scaler; the mean and the worst client are reported. Client-local evaluation: every client scores its
   own later test traffic. The test split plays no part in any choice.
 - **Metrics.** MCC is the primary metric; F1, FPR, ROC-AUC and PR-AUC are also reported.
+
+## License
+
+MIT (see `LICENSE`), for the code and the result files in this repository. The NetFlow v3 datasets are
+not included; they keep the terms of their publisher (see `data/README.md`).
